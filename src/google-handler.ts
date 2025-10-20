@@ -17,7 +17,7 @@ app.get("/authorize", async (c) => {
 	}
 
 	if (
-		await clientIdAlreadyApproved(c.req.raw, oauthReqInfo.clientId, c.env.COOKIE_ENCRYPTION_KEY)
+		await clientIdAlreadyApproved(c.req.raw, oauthReqInfo.clientId, await c.env.OAUTH_KV.get('COOKIE_ENCRYPTION_KEY') ?? '')
 	) {
 		return redirectToGoogle(c, oauthReqInfo);
 	}
@@ -33,7 +33,7 @@ app.get("/authorize", async (c) => {
 });
 
 app.post("/authorize", async (c) => {
-	const { state, headers } = await parseRedirectApproval(c.req.raw, c.env.COOKIE_ENCRYPTION_KEY);
+	const { state, headers } = await parseRedirectApproval(c.req.raw, await c.env.OAUTH_KV.get('COOKIE_ENCRYPTION_KEY') ?? '');
 	if (!state.oauthReqInfo) {
 		return c.text("Invalid request", 400);
 	}
@@ -50,8 +50,8 @@ async function redirectToGoogle(
 		headers: {
 			...headers,
 			location: getUpstreamAuthorizeUrl({
-				clientId: c.env.GOOGLE_CLIENT_ID,
-				hostedDomain: c.env.HOSTED_DOMAIN,
+				clientId: await c.env.OAUTH_KV.get('GOOGLE_CLIENT_ID') ?? '',
+				hostedDomain: await c.env.OAUTH_KV.get('HOSTED_DOMAIN') ?? '',
 				redirectUri: new URL("/callback", c.req.raw.url).href,
 				scope: "email profile",
 				state: btoa(JSON.stringify(oauthReqInfo)),
@@ -84,8 +84,8 @@ app.get("/callback", async (c) => {
 	}
 
 	const [accessToken, googleErrResponse] = await fetchUpstreamAuthToken({
-		clientId: c.env.GOOGLE_CLIENT_ID,
-		clientSecret: c.env.GOOGLE_CLIENT_SECRET,
+		clientId: await c.env.OAUTH_KV.get('GOOGLE_CLIENT_ID') ?? '',
+		clientSecret: await c.env.OAUTH_KV.get('GOOGLE_CLIENT_SECRET') ?? '',
 		code,
 		grantType: "authorization_code",
 		redirectUri: new URL("/callback", c.req.url).href,

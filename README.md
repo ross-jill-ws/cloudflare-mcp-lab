@@ -8,93 +8,128 @@ You can use this as a reference example for how to integrate other OAuth provide
 
 The MCP server (powered by [Cloudflare Workers](https://developers.cloudflare.com/workers/)): 
 
-* Acts as OAuth _Server_ to your MCP clients
-* Acts as OAuth _Client_ to your _real_ OAuth server (in this case, Google)
-
 ## Getting Started
 
-Clone the repo & install dependencies: `npm install`
+### Prerequisites
 
-### For Production
-Create a new [Google Cloud OAuth App](https://cloud.google.com/iam/docs/workforce-manage-oauth-app): 
-- For the Homepage URL, specify `https://mcp-google-oauth.<your-subdomain>.workers.dev`
-- For the Authorization callback URL, specify `https://mcp-google-oauth.<your-subdomain>.workers.dev/callback`
-- Note your Client ID and generate a Client secret. 
-- Set secrets via Wrangler
+Install wrangler (globally):
 ```bash
-wrangler secret put GOOGLE_CLIENT_ID
-wrangler secret put GOOGLE_CLIENT_SECRET
-wrangler secret put COOKIE_ENCRYPTION_KEY # add any random string here e.g. openssl rand -hex 32
-wrangler secret put HOSTED_DOMAIN # optional: use this when restrict google account domain
+npm i -g wrangler@latest
 ```
-#### Set up a KV namespace
-- Create the KV namespace: 
-`wrangler kv:namespace create "OAUTH_KV"`
-- Update the Wrangler file with the KV ID
 
-#### Deploy & Test
-Deploy the MCP server to make it available on your workers.dev domain 
-` wrangler deploy`
+### Google Cloud Console Settings
 
-Test the remote server using [Inspector](https://modelcontextprotocol.io/docs/tools/inspector): 
+Create an OAuth app with client ID and client secret:
+- Add `http://localhost:8788/callback` as the redirect URL
 
+### Cloudflare Settings
+
+#### Create KV Cache Database
+Create a KV cache DB and note down its ID. Add the following keys:
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `COOKIE_ENCRYPTION_KEY`
+
+You can use openssl to generate a 32-byte random value as COOKIE_ENCRYPTION_KEY:
+```bash
+openssl rand -hex 32
 ```
-npx @modelcontextprotocol/inspector@latest
+
+#### Create D1 Database
+Create a D1 database with name `sql_employees` and note down its ID. Import data using `simple_import_employees.sql`:
+```bash
+wrangler d1 execute employees --remote --file ./simple_import_employees.sql
 ```
-Enter `https://mcp-google-oauth.<your-subdomain>.workers.dev/mcp` and hit connect. Once you go through the authentication flow, you'll see the Tools working: 
 
-<img width="640" alt="image" src="https://github.com/user-attachments/assets/7973f392-0a9d-4712-b679-6dd23f824287" />
+---
 
-You now have a remote MCP server deployed! 
+### To Make the Current Repo Work
 
-### Access Control
+**Step 1:** Install dependencies
+```bash
+npm install
+```
 
-This MCP server uses Google Cloud OAuth for authentication. All authenticated Google users can access basic tools like "add". When you restrict users with hosted domain, set `HOSTED_DOMAIN` env.
+**Step 2:** Modify `wrangler.jsonc`
+- Replace `<ADD-KV-ID>` with your KV ID
+- Replace `<ADD-D1-ID>` with your D1 ID
 
-### Access the remote MCP server from Claude Desktop
+**Step 3:** Prepare KV in your local space
+```bash
+wrangler kv key put --local "GOOGLE_CLIENT_ID" "<your-google-client-id>" --binding="OAUTH_KV"
+wrangler kv key put --local "GOOGLE_CLIENT_SECRET" "<your-google-client-secret>" --binding="OAUTH_KV"
+wrangler kv key put --local "COOKIE_ENCRYPTION_KEY" "<your-cookie-encryption-key>" --binding="OAUTH_KV"
+```
+
+**Step 4:** Run locally
+```bash
+npm run dev
+# or
+wrangler dev
+```
+The local MCP server should be up on port 8788. You can test it now on Postman.
+
+**Step 5:** Deploy to production
+```bash
+npm run deploy
+# or
+wrangler deploy
+```
+After a while you should see it at the Cloudflare platform. Note down its URL: `<remote-mcp-url>`
+
+**Step 6:** Update Google Cloud Console
+Go to your Google Cloud Console again and add the following to the redirect URL list:
+- `https://<remote-mcp-url>/callback`
+
+Now you should be able to use the remote MCP server as well!
+
+### To Follow My Video and Start Everything From Scratch
+
+You can start building it with command:
+```bash
+npm create cloudflare@latest -- my-mcp-server --template=cloudflare/ai/demos/remote-mcp-google-oauth
+```
+Note: This is slow and takes some time.
+
+---
+
+### Access the Remote MCP Server from Claude Desktop
 
 Open Claude Desktop and navigate to Settings -> Developer -> Edit Config. This opens the configuration file that controls which MCP servers Claude can access.
 
-Replace the content with the following configuration. Once you restart Claude Desktop, a browser window will open showing your OAuth login page. Complete the authentication flow to grant Claude access to your MCP server. After you grant access, the tools will become available for you to use. 
+Replace the content with the following configuration. Once you restart Claude Desktop, a browser window will open showing your OAuth login page. Complete the authentication flow to grant Claude access to your MCP server. After you grant access, the tools will become available for you to use.
 
-```
+```json
 {
   "mcpServers": {
-    "math": {
+    "employee-db": {
       "command": "npx",
       "args": [
         "mcp-remote",
-        "https://mcp-google-oauth.<your-subdomain>.workers.dev/mcp"
+        "https://<your-remote-mcp-url>/mcp"
       ]
     }
   }
 }
 ```
 
-Once the Tools (under 🔨) show up in the interface, you can ask Claude to use them. For example: "Could you use the math tool to add 23 and 19?". Claude should invoke the tool and show the result generated by the MCP server.
+Once the Tools (under 🔨) show up in the interface, you can ask Claude to use them. For example: "Could you list all tables in the database?" or "Show me the employees table schema". Claude should invoke the tool and show the result generated by the MCP server.
 
-### For Local Development
-If you'd like to iterate and test your MCP server, you can do so in local development. This will require you to create another OAuth App on Google Cloud: 
-- For the Homepage URL, specify `http://localhost:8788`
-- For the Authorization callback URL, specify `http://localhost:8788/callback`
-- Note your Client ID and generate a Client secret. 
-- Create a `.dev.vars` file in your project root with: 
-```
-GOOGLE_CLIENT_ID=your_development_google_cloud_oauth_client_id
-GOOGLE_CLIENT_SECRET=your_development_google_cloud_oauth_client_secret
+### Testing with MCP Inspector
+
+Test the remote server using [Inspector](https://modelcontextprotocol.io/docs/tools/inspector):
+
+```bash
+npx @modelcontextprotocol/inspector@latest
 ```
 
-#### Develop & Test
-Run the server locally to make it available at `http://localhost:8788`
-`wrangler dev`
+Enter your server URL and hit connect:
+- **Local:** `http://localhost:8788/mcp`
+- **Remote:** `https://<your-remote-mcp-url>/mcp`
 
-To test the local server, enter `http://localhost:8788/mcp` into Inspector and hit connect. Once you follow the prompts, you'll be able to "List Tools". 
+Once you go through the authentication flow, you'll see the database tools available.
 
-#### Using Claude and other MCP Clients
-
-When using Claude to connect to your remote MCP server, you may see some error messages. This is because Claude Desktop doesn't yet support remote MCP servers, so it sometimes gets confused. To verify whether the MCP server is connected, hover over the 🔨 icon in the bottom right corner of Claude's interface. You should see your tools available there.
-
-#### Using Cursor and other MCP Clients
+### Using Cursor and Other MCP Clients
 
 To connect Cursor with your MCP server, choose `Type`: "Command" and in the `Command` field, combine the command and args fields into one (e.g. `npx mcp-remote https://<your-worker-name>.<your-subdomain>.workers.dev/mcp`).
 

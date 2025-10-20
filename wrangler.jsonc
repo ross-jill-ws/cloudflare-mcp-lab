@@ -33,7 +33,15 @@
 	"kv_namespaces": [
 		{
 			"binding": "OAUTH_KV",
-			"id": "<Add-KV-ID>"
+			"id": "<ADD-KV-ID>"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "EMPLOYEES",
+			"database_name": "sql_employees",
+			"database_id": "<ADD-D1-ID>",
+			"remote": true
 		}
 	],
 	"observability": {
