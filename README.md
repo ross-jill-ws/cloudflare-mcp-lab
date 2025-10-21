@@ -1,5 +1,13 @@
 # Model Context Protocol (MCP) Server + Google OAuth
 
+## 📺 Video Tutorial
+
+[![Step-by-Step Guide on YouTube](https://img.youtube.com/vi/dZ2MR-3f23E/maxresdefault.jpg)](https://www.youtube.com/watch?v=dZ2MR-3f23E)
+
+**[Watch the full tutorial on YouTube →](https://www.youtube.com/watch?v=dZ2MR-3f23E)**
+
+---
+
 This is a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction) server that supports remote MCP connections, with Google OAuth built-in.
 
 You can deploy it to your own Cloudflare account, and after you create your own Google Cloud OAuth client app, you'll have a fully functional remote MCP server that you can build off. Users will be able to connect to your MCP server by signing in with their Google account.
