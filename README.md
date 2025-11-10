@@ -58,9 +58,23 @@ wrangler d1 execute employees --remote --file ./simple_import_employees.sql
 npm install
 ```
 
-**Step 2:** Modify `wrangler.jsonc`
-- Replace `<ADD-KV-ID>` with your KV ID
-- Replace `<ADD-D1-ID>` with your D1 ID
+**Step 2:** Configure your environment
+Create a `.env.local` file (copy from `.env.local.example`):
+```bash
+cp .env.local.example .env.local
+```
+
+Edit `.env.local` and add your Cloudflare IDs:
+```bash
+# Get your KV namespace ID by running: wrangler kv:namespace create "OAUTH_KV"
+KV_ID=your-kv-namespace-id-here
+
+# Get your D1 database ID by running: wrangler d1 create sql_employees
+# Or list existing databases: wrangler d1 list
+D1_ID=your-d1-database-id-here
+```
+
+The `wrangler.jsonc` file will be automatically generated from the template when you run `npm run dev` or `npm run deploy`.
 
 **Step 3:** Prepare KV in your local space
 ```bash

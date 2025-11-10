@@ -3,6 +3,9 @@
 	"version": "0.0.1",
 	"private": true,
 	"scripts": {
+		"config": "node scripts/generate-config.js",
+		"predev": "npm run config",
+		"predeploy": "npm run config",
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
@@ -20,6 +23,7 @@
 	},
 	"devDependencies": {
 		"@types/node": "^24.8.1",
+		"dotenv": "^16.4.7",
 		"prettier": "^3.6.2",
 		"typescript": "5.9.3",
 		"wrangler": "^4.43.0"
